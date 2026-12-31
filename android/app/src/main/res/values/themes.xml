@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Tema claro. O escuro (values-night) tem o mesmo formato com outras cores.
+
+         Contra flash/tela branca: tudo que o sistema desenha antes do app (janela de
+         abertura, splash do Android 12+, fundo da tarefa em "recentes" e nas transições)
+         sai deste tema, não do layout. Por isso o fundo da janela, colorBackground,
+         colorPrimary/colorPrimaryDark, a splash e as barras do sistema usam exatamente a
+         cor de fundo do app, e o tema escuro tem um pai escuro: com um pai Light o fundo
+         da tarefa piscava branco mesmo com o app todo escuro. -->
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">#3B6FE0</item>
-        <item name="android:colorPrimaryDark">#2F59B8</item>
-        <item name="android:colorAccent">#3B6FE0</item>
-        <item name="android:windowBackground">#F5F6FA</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:colorPrimary">@color/bg</item>
+        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/bg</item>
     </style>
 </resources>

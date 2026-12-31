@@ -2,13 +2,13 @@ package io.github.infdeskj5.copyshortcuts;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -17,10 +17,10 @@ import android.view.Gravity;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
@@ -43,16 +43,25 @@ public class MainActivity extends Activity {
     private int bg, card, textMain, textDim;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        // Android 8 a 12: força claro/escuro antes de o tema e os recursos serem carregados.
+        Configuration override = ThemePref.overrideFor(base);
+        if (override != null) applyOverrideConfiguration(override);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new ShortcutStore(this);
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        bg = night ? 0xFF121318 : 0xFFF5F6FA;
-        card = night ? 0xFF1E2028 : 0xFFFFFFFF;
-        textMain = night ? 0xFFE6E7EC : 0xFF1B1C20;
-        textDim = night ? 0xFF9A9CA6 : 0xFF6B6E78;
-        setupSystemBars();
+        // Mesmas cores do tema (values/ e values-night/colors.xml): a janela que o sistema
+        // mostra antes do layout tem exatamente a cor de fundo da tela, sem flash.
+        bg = getColor(R.color.bg);
+        card = getColor(R.color.card);
+        textMain = getColor(R.color.text_main);
+        textDim = getColor(R.color.text_dim);
         setContentView(buildLayout());
     }
 
@@ -68,22 +77,6 @@ public class MainActivity extends Activity {
 
     private int dp(float v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
-    }
-
-    @SuppressWarnings("deprecation")
-    private void setupSystemBars() {
-        if (Build.VERSION.SDK_INT < 35) {
-            getWindow().setStatusBarColor(bg);
-            getWindow().setNavigationBarColor(bg);
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : mask, mask);
-        } else if (!night) {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        }
     }
 
     private View buildLayout() {
@@ -115,6 +108,18 @@ public class MainActivity extends Activity {
         add.setMinimumHeight(dp(40));
         add.setStateListAnimator(null);
         add.setOnClickListener(v -> showEditor(null));
+
+        ImageButton theme = new ImageButton(this);
+        theme.setImageResource(R.drawable.ic_theme);
+        theme.setImageTintList(ColorStateList.valueOf(textDim));
+        TypedValue borderless = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderless, true);
+        theme.setBackgroundResource(borderless.resourceId);
+        theme.setContentDescription("Tema");
+        theme.setOnClickListener(v -> chooseTheme());
+        LinearLayout.LayoutParams themeLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        themeLp.setMarginEnd(dp(6));
+        header.addView(theme, themeLp);
         header.addView(add, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
 
         TextView hint = new TextView(this);
@@ -245,6 +250,17 @@ public class MainActivity extends Activity {
             return true;
         });
         popup.show();
+    }
+
+    private void chooseTheme() {
+        new AlertDialog.Builder(this)
+                .setTitle("Tema")
+                .setSingleChoiceItems(ThemePref.LABELS, ThemePref.get(this), (d, which) -> {
+                    d.dismiss();
+                    ThemePref.set(this, which);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private void pin(ShortcutStore.Item item) {

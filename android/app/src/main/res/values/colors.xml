@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#3B6FE0</color>
+
+    <!-- Tema claro. As versões escuras ficam em values-night/colors.xml. -->
+    <color name="bg">#F5F6FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_main">#1B1C20</color>
+    <color name="text_dim">#6B6E78</color>
+    <color name="accent">#3B6FE0</color>
 </resources>
