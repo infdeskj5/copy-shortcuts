@@ -15,8 +15,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Copy Shortcuts")]
 [assembly: AssemblyProduct("Copy Shortcuts")]
 [assembly: AssemblyDescription("Atalhos que copiam textos para a área de transferência")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace CopyShortcuts
 {

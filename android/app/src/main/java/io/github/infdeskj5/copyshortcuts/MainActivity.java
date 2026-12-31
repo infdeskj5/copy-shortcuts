@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(20), dp(16), dp(12), dp(8));
+        header.setPadding(dp(20), dp(16), dp(20), dp(8));
 
         TextView title = new TextView(this);
         title.setText(R.string.app_name);
@@ -97,15 +97,23 @@ public class MainActivity extends Activity {
         title.setTextColor(textMain);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
+        // Barra inferior (ao alcance do polegar): tema + criar atalho.
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(16), dp(8), dp(16), dp(12));
+
         Button add = new Button(this);
-        add.setText("+ Novo");
+        add.setText("+ Novo atalho");
         add.setAllCaps(false);
         add.setTextColor(Color.WHITE);
-        add.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        add.setBackground(rounded(0xFF3B6FE0, dp(20)));
+        add.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        add.setTypeface(Typeface.DEFAULT_BOLD);
+        add.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),
+                rounded(0xFF3B6FE0, dp(24)), null));
         add.setPadding(dp(18), 0, dp(18), 0);
-        add.setMinHeight(dp(40));
-        add.setMinimumHeight(dp(40));
+        add.setMinHeight(dp(48));
+        add.setMinimumHeight(dp(48));
         add.setStateListAnimator(null);
         add.setOnClickListener(v -> showEditor(null));
 
@@ -117,10 +125,10 @@ public class MainActivity extends Activity {
         theme.setBackgroundResource(borderless.resourceId);
         theme.setContentDescription("Tema");
         theme.setOnClickListener(v -> chooseTheme());
-        LinearLayout.LayoutParams themeLp = new LinearLayout.LayoutParams(dp(44), dp(44));
-        themeLp.setMarginEnd(dp(6));
-        header.addView(theme, themeLp);
-        header.addView(add, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        LinearLayout.LayoutParams themeLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        themeLp.setMarginEnd(dp(10));
+        bottom.addView(theme, themeLp);
+        bottom.addView(add, new LinearLayout.LayoutParams(0, dp(48), 1));
 
         TextView hint = new TextView(this);
         hint.setText("Toque para copiar • segure (ou ⋮) para editar e fixar na tela inicial");
@@ -136,7 +144,7 @@ public class MainActivity extends Activity {
         scroll.addView(list);
 
         empty = new TextView(this);
-        empty.setText("Nenhum atalho ainda.\nToque em “+ Novo” para criar o primeiro.");
+        empty.setText("Nenhum atalho ainda.\nToque em “+ Novo atalho” para criar o primeiro.");
         empty.setGravity(Gravity.CENTER);
         empty.setTextColor(textDim);
         empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -146,6 +154,7 @@ public class MainActivity extends Activity {
         root.addView(hint);
         root.addView(empty);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(bottom);
         return root;
     }
 
@@ -309,7 +318,6 @@ public class MainActivity extends Activity {
         EditText text = new EditText(this);
         text.setHint("Texto que será copiado");
         text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        text.setMinLines(3);
         text.setMaxLines(8);
         text.setGravity(Gravity.TOP | Gravity.START);
 
