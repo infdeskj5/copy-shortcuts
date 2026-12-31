@@ -15,8 +15,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Copy Shortcuts")]
 [assembly: AssemblyProduct("Copy Shortcuts")]
 [assembly: AssemblyDescription("Atalhos que copiam textos para a área de transferência")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace CopyShortcuts
 {
@@ -334,7 +334,7 @@ namespace CopyShortcuts
     public class MainForm : ThemedForm
     {
         readonly AppData data;
-        readonly Panel top = new Panel();
+        readonly Panel bar = new Panel(); // barra inferior: criar atalho, sempre visível, tema
         readonly Button add = new Button();
         readonly Button themeButton = new Button();
         readonly ContextMenuStrip themeMenu = new ContextMenuStrip();
@@ -362,9 +362,9 @@ namespace CopyShortcuts
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            top.Dock = DockStyle.Top;
-            top.Height = S(48);
-            top.Padding = new Padding(S(10), S(8), S(10), S(8));
+            bar.Dock = DockStyle.Bottom; // fica logo acima da linha de status
+            bar.Height = S(48);
+            bar.Padding = new Padding(S(10), S(8), S(10), S(8));
 
             add.Text = "+  Novo atalho";
             add.AutoSize = true;
@@ -376,7 +376,7 @@ namespace CopyShortcuts
             themeButton.Dock = DockStyle.Right;
             themeButton.Click += delegate
             {
-                themeMenu.Show(themeButton, new Point(themeButton.Width, themeButton.Height), ToolStripDropDownDirection.BelowLeft);
+                themeMenu.Show(themeButton, new Point(themeButton.Width, 0), ToolStripDropDownDirection.AboveLeft);
             };
             AddThemeItem("Seguir o sistema", Theme.SystemMode);
             AddThemeItem("Claro", Theme.LightMode);
@@ -398,10 +398,10 @@ namespace CopyShortcuts
                 Persist();
             };
 
-            top.Controls.Add(add);
-            top.Controls.Add(topMost);
-            top.Controls.Add(gap);
-            top.Controls.Add(themeButton);
+            bar.Controls.Add(add);
+            bar.Controls.Add(topMost);
+            bar.Controls.Add(gap);
+            bar.Controls.Add(themeButton);
 
             tiles.Dock = DockStyle.Fill;
             tiles.AutoScroll = true;
@@ -425,7 +425,7 @@ namespace CopyShortcuts
 
             Controls.Add(tiles);
             Controls.Add(empty);
-            Controls.Add(top);
+            Controls.Add(bar);
             Controls.Add(status);
 
             ApplyTheme();
@@ -479,7 +479,7 @@ namespace CopyShortcuts
             SuspendLayout();
             BackColor = Theme.Back;
             ForeColor = Theme.Text;
-            top.BackColor = Theme.Back;
+            bar.BackColor = Theme.Back;
             tiles.BackColor = Theme.Back;
             empty.BackColor = Theme.Back;
             empty.ForeColor = Theme.TextDim;

@@ -23,7 +23,7 @@ Baixe a versão mais recente em [Releases](https://github.com/infdeskj5/copy-sho
 - O botão de tema (embaixo, ao lado de **+ Novo atalho**) escolhe entre *Seguir o sistema*, *Claro* e *Escuro*.
 
 ### Windows
-- **+ Novo atalho** cria um atalho; **clique** em um bloco para copiar.
+- **+ Novo atalho** (embaixo) cria um atalho; **clique** em um bloco para copiar.
 - **Botão direito** em um bloco: *Editar*, *Mover*, *Excluir*.
 - **Sempre visível** mantém a janela por cima das outras.
 - **Tema ▾** escolhe entre *Seguir o sistema*, *Claro* e *Escuro* (inclusive a barra de título).
