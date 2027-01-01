@@ -13,14 +13,20 @@ Baixe a versão mais recente em [Releases](https://github.com/infdeskj5/copy-sho
 ## Como usar
 
 ### Android
-- **+ Novo atalho** (embaixo) cria um atalho (nome + texto).
-- **Toque** em um atalho para copiar o texto.
-- **Segure** (ou toque em ⋮) para *Editar*, *Mover*, *Excluir* ou **Adicionar à tela inicial**.
+- Os atalhos aparecem em **grade**. **Toque** em um bloco para copiar o texto.
+- **Abrir**, embaixo de cada bloco, abre o texto do atalho no navegador (se não for um link,
+  faz uma pesquisa). O navegador é escolhido no editor do atalho: no início é o padrão do sistema,
+  depois o último navegador escolhido.
+- **Segure** um bloco para *Copiar*, *Editar*, *Adicionar à tela inicial*, *Mover* ou *Excluir*.
 - O atalho fixado na tela inicial ganha o nome do atalho e um ícone com a primeira letra.
   Tocar nele **só copia o texto**, sem abrir o app.
 - Editar um atalho atualiza o ícone fixado; excluir desativa o ícone.
 - Os 4 primeiros atalhos também aparecem ao segurar o ícone do app.
-- O botão de tema (embaixo, ao lado de **+ Novo atalho**) escolhe entre *Seguir o sistema*, *Claro* e *Escuro*.
+- Barra inferior, da esquerda para a direita:
+  - **Atalhos por linha** (1 a 6; quanto mais por linha, menores os blocos)
+  - **Seta para cima**: põe os atalhos no fundo da tela, rolando para cima
+  - **Tema**: *Seguir o sistema*, *Claro* ou *Escuro*
+  - **+**: novo atalho
 
 ### Windows
 - **+ Novo atalho** (embaixo) cria um atalho; **clique** em um bloco para copiar.

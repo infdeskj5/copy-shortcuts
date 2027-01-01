@@ -18,15 +18,18 @@ final class ShortcutStore {
         final String id;
         String name;
         String text;
+        /** Pacote do navegador para "abrir no navegador"; vazio = navegador padrão do sistema. */
+        String browser;
 
-        Item(String id, String name, String text) {
+        Item(String id, String name, String text, String browser) {
             this.id = id;
             this.name = name;
             this.text = text;
+            this.browser = browser == null ? "" : browser;
         }
 
-        static Item create(String name, String text) {
-            return new Item(UUID.randomUUID().toString(), name, text);
+        static Item create(String name, String text, String browser) {
+            return new Item(UUID.randomUUID().toString(), name, text, browser);
         }
     }
 
@@ -45,7 +48,8 @@ final class ShortcutStore {
             JSONArray array = new JSONArray(prefs.getString(KEY, "[]"));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject o = array.getJSONObject(i);
-                items.add(new Item(o.getString("id"), o.getString("name"), o.getString("text")));
+                items.add(new Item(o.getString("id"), o.getString("name"), o.getString("text"),
+                        o.optString("browser", "")));
             }
         } catch (JSONException ignored) {
             // Dados corrompidos: começa com a lista vazia.
@@ -57,7 +61,8 @@ final class ShortcutStore {
         JSONArray array = new JSONArray();
         try {
             for (Item it : items) {
-                array.put(new JSONObject().put("id", it.id).put("name", it.name).put("text", it.text));
+                array.put(new JSONObject().put("id", it.id).put("name", it.name).put("text", it.text)
+                        .put("browser", it.browser));
             }
         } catch (JSONException e) {
             throw new IllegalStateException(e);
