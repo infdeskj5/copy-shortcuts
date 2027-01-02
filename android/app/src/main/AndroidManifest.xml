@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Só para baixar as miniaturas (ícones) dos sites dos atalhos que são links. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Android 11+: para listar os navegadores instalados no editor de atalhos. -->
     <queries>
         <intent>
@@ -32,6 +35,15 @@
         <!-- Aberta pelos atalhos da tela inicial: não desenha nada, só copia e fecha. -->
         <activity
             android:name=".CopyActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Aberta pelos ícones "abrir no navegador": abre o link e fecha, sem tela. -->
+        <activity
+            android:name=".OpenActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"

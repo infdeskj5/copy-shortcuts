@@ -62,13 +62,24 @@ final class Browsers {
         return browsers;
     }
 
+    /** O texto como link (http/https), ou null se ele não for um link. */
+    static Uri linkUri(String text) {
+        String t = text.trim();
+        if (t.isEmpty() || t.contains(" ") || t.contains("\n")) return null;
+        if (HAS_SCHEME.matcher(t).matches()) {
+            Uri u = Uri.parse(t);
+            String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+            return scheme.equals("http") || scheme.equals("https") ? u : null;
+        }
+        return Patterns.WEB_URL.matcher(t).matches() ? Uri.parse("https://" + t) : null;
+    }
+
     /** O texto do atalho como endereço; se não parecer um link, vira uma pesquisa na web. */
     static Uri toUri(String text) {
         String t = text.trim();
-        if (HAS_SCHEME.matcher(t).matches() && !t.contains(" ")) return Uri.parse(t);
-        if (!t.isEmpty() && !t.contains(" ") && !t.contains("\n") && Patterns.WEB_URL.matcher(t).matches()) {
-            return Uri.parse("https://" + t);
-        }
+        Uri link = linkUri(t);
+        if (link != null) return link;
+        if (HAS_SCHEME.matcher(t).matches() && !t.contains(" ")) return Uri.parse(t); // outros esquemas (ftp://...)
         return Uri.parse("https://www.google.com/search?q=" + Uri.encode(t));
     }
 
@@ -79,14 +90,14 @@ final class Browsers {
             if (!activity.getPackageManager().queryIntentActivities(specific, 0).isEmpty()) {
                 intent = specific;
             } else {
-                Toast.makeText(activity, "O navegador escolhido não está instalado; usando o padrão",
+                Toast.makeText(activity.getApplicationContext(), "O navegador escolhido não está instalado; usando o padrão",
                         Toast.LENGTH_SHORT).show();
             }
         }
         try {
             activity.startActivity(intent);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(activity, "Nenhum navegador encontrado", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity.getApplicationContext(), "Nenhum navegador encontrado", Toast.LENGTH_SHORT).show();
         }
     }
 }

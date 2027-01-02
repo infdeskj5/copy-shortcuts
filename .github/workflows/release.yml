@@ -1,0 +1,154 @@
+name: Release
+
+# Roda pela aba Actions (Run workflow) ou: gh workflow run release.yml -f body="..."
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (vazio = v + versionName do app Android)"
+        required: false
+        default: ""
+      release_name:
+        description: "Título (vazio = Copy Shortcuts <versão>)"
+        required: false
+        default: ""
+      body:
+        description: "Notas da release (Markdown)"
+        required: false
+        default: ""
+      draft:
+        description: "Criar como rascunho"
+        type: boolean
+        required: false
+        default: false
+      prerelease:
+        description: "Marcar como pré-release"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  # Certificado da chave de release (público). O APK precisa dele para instalar por cima
+  # das versões anteriores sem perder os atalhos; o build falha se não bater.
+  EXPECTED_CERT_SHA256: 8b6a0dae19b1128b0b94fdb3fd807a4be6d08194594e41dd6bc751e106966641
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(sed -n "s/^ *versionName '\(.*\)'.*/\1/p" android/app/build.gradle)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      # A chave fica nos secrets do repositório, nunca no código.
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 ausente: o APK não poderia atualizar as versões instaladas."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Verify signature
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner
+          digest=$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)
+          echo "Certificado: $digest"
+          if [ "$digest" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK assinado com outra chave ($digest)."
+            exit 1
+          fi
+          mkdir -p out && cp "$apk" out/CopyShortcuts.apk
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" android/keystore.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out/CopyShortcuts.apk
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # csc.exe do .NET Framework 4.x, que já vem no Windows.
+      - name: Build exe
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File windows/build.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: windows/dist/CopyShortcuts.exe
+          if-no-files-found: error
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.android.outputs.version }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_NAME: ${{ inputs.release_name }}
+          INPUT_BODY: ${{ inputs.body }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-v$VERSION}"
+          name="${INPUT_NAME:-Copy Shortcuts $VERSION}"
+          body="${INPUT_BODY:-Copy Shortcuts $VERSION}"
+          (cd dist && sha256sum CopyShortcuts.apk CopyShortcuts.exe > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          flags=()
+          [ "$INPUT_DRAFT" = "true" ] && flags+=(--draft)
+          [ "$INPUT_PRERELEASE" = "true" ] && flags+=(--prerelease)
+          # A tag aponta para o commit que foi compilado.
+          gh release create "$tag" dist/CopyShortcuts.apk dist/CopyShortcuts.exe dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$name" --notes "$body" "${flags[@]}"

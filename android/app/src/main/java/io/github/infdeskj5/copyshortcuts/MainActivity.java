@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -34,7 +35,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
 
-    private static final int MENU_COPY = 1, MENU_EDIT = 2, MENU_PIN = 3,
+    private static final int MENU_COPY = 1, MENU_EDIT = 2, MENU_PIN = 3, MENU_PIN_OPEN = 7,
             MENU_UP = 4, MENU_DOWN = 5, MENU_DELETE = 6;
 
     /** Tamanho do nome no bloco, por número de atalhos por linha (índice = colunas). */
@@ -79,8 +80,24 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         items = store.load();
+        Thumbs.prune(this, items);
         render();
         Shortcuts.sync(this, items);
+        fetchThumbnails();
+    }
+
+    /** Baixa as miniaturas que faltam; cada uma que chega atualiza a grade e os ícones fixados. */
+    private void fetchThumbnails() {
+        Context app = getApplicationContext();
+        Thumbs.fetchMissing(this, items, () -> {
+            List<ShortcutStore.Item> current = store.load();
+            Thumbs.prune(app, current); // um atalho pode ter sido excluído durante o download
+            if (!isDestroyed()) {
+                items = current;
+                render();
+            }
+            Shortcuts.sync(app, current);
+        });
     }
 
     // ---------- layout ----------
@@ -245,14 +262,11 @@ public class MainActivity extends Activity {
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setPadding(dp(4), dp(4), dp(4), dp(6));
 
-        TextView tile = new TextView(this);
-        tile.setText(item.name);
+        Bitmap thumb = Thumbs.forText(this, item.text);
+
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setTextColor(Color.WHITE);
-        tile.setTypeface(Typeface.DEFAULT_BOLD);
-        tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, TILE_TEXT_SP[cols]);
-        tile.setMaxLines(cols <= 2 ? 2 : 3);
-        tile.setEllipsize(TextUtils.TruncateAt.END);
         tile.setPadding(dp(small ? 3 : 8), dp(4), dp(small ? 3 : 8), dp(4));
         tile.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),
                 rounded(Shortcuts.colorFor(item.name), radius), null));
@@ -261,6 +275,30 @@ public class MainActivity extends Activity {
             showMenu(v, item);
             return true;
         });
+
+        if (thumb != null) {
+            // Miniatura do site num quadrado branco, para ícones com fundo transparente ficarem legíveis.
+            ImageView image = new ImageView(this);
+            image.setImageBitmap(thumb);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int pad = dp(small ? 2 : 3);
+            image.setPadding(pad, pad, pad, pad);
+            image.setBackground(rounded(Color.WHITE, dp(small ? 5 : 8)));
+            int side = Math.min(Math.round(tileHeight * 0.44f), dp(40));
+            LinearLayout.LayoutParams imageLp = new LinearLayout.LayoutParams(side, side);
+            imageLp.bottomMargin = dp(small ? 2 : 4);
+            tile.addView(image, imageLp);
+        }
+
+        TextView name = new TextView(this);
+        name.setText(item.name);
+        name.setGravity(Gravity.CENTER);
+        name.setTextColor(Color.WHITE);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, TILE_TEXT_SP[cols]);
+        name.setMaxLines(thumb != null ? (cols <= 2 ? 2 : 1) : (cols <= 2 ? 2 : 3));
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        tile.addView(name);
         cell.addView(tile, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tileHeight));
 
         // Botão "abrir no navegador", logo abaixo do bloco.
@@ -297,7 +335,8 @@ public class MainActivity extends Activity {
         Menu m = popup.getMenu();
         m.add(0, MENU_COPY, 0, "Copiar");
         m.add(0, MENU_EDIT, 1, "Editar");
-        m.add(0, MENU_PIN, 2, "Adicionar à tela inicial");
+        m.add(0, MENU_PIN, 2, "Tela inicial: copiar");
+        m.add(0, MENU_PIN_OPEN, 2, "Tela inicial: abrir no navegador");
         int index = items.indexOf(item);
         if (index > 0) m.add(0, MENU_UP, 3, "Mover para trás");
         if (index < items.size() - 1) m.add(0, MENU_DOWN, 4, "Mover para frente");
@@ -307,6 +346,7 @@ public class MainActivity extends Activity {
                 case MENU_COPY: Shortcuts.copy(this, item.name, item.text); break;
                 case MENU_EDIT: showEditor(item); break;
                 case MENU_PIN: pin(item); break;
+                case MENU_PIN_OPEN: pinOpen(item); break;
                 case MENU_UP: move(item, -1); break;
                 case MENU_DOWN: move(item, 1); break;
                 case MENU_DELETE: confirmDelete(item); break;
@@ -349,6 +389,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void pinOpen(ShortcutStore.Item item) {
+        if (!Shortcuts.pinOpen(this, item)) {
+            Toast.makeText(this, "O launcher não permite fixar atalhos", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void move(ShortcutStore.Item item, int delta) {
         int i = items.indexOf(item), j = i + delta;
         if (i < 0 || j < 0 || j >= items.size()) return;
@@ -372,8 +418,10 @@ public class MainActivity extends Activity {
 
     private void commit() {
         store.save(items);
+        Thumbs.prune(this, items); // sem atalhos de um site, a miniatura dele é apagada
         render();
         Shortcuts.sync(this, items);
+        fetchThumbnails();
     }
 
     private void showEditor(ShortcutStore.Item existing) {

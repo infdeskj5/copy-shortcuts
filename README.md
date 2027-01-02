@@ -17,9 +17,14 @@ Baixe a versão mais recente em [Releases](https://github.com/infdeskj5/copy-sho
 - **Abrir**, embaixo de cada bloco, abre o texto do atalho no navegador (se não for um link,
   faz uma pesquisa). O navegador é escolhido no editor do atalho: no início é o padrão do sistema,
   depois o último navegador escolhido.
-- **Segure** um bloco para *Copiar*, *Editar*, *Adicionar à tela inicial*, *Mover* ou *Excluir*.
-- O atalho fixado na tela inicial ganha o nome do atalho e um ícone com a primeira letra.
-  Tocar nele **só copia o texto**, sem abrir o app.
+- **Segure** um bloco para *Copiar*, *Editar*, fixar na tela inicial, *Mover* ou *Excluir*.
+- Na tela inicial há dois tipos de ícone, os dois com o nome do atalho e sem abrir o app:
+  - **Tela inicial: copiar** só copia o texto.
+  - **Tela inicial: abrir no navegador** abre o link/texto no navegador escolhido. Ele tem
+    um selo azul com o símbolo de "abrir" no canto.
+- Atalhos que são **links** mostram a miniatura (ícone) do site, no app e na tela inicial.
+  Ela é baixada uma vez por site e apagada quando não sobra nenhum atalho daquele site.
+  Os outros atalhos usam a primeira letra do nome.
 - Editar um atalho atualiza o ícone fixado; excluir desativa o ícone.
 - Os 4 primeiros atalhos também aparecem ao segurar o ícone do app.
 - Barra inferior, da esquerda para a direita:
@@ -48,6 +53,19 @@ Activity, e só a janela de abertura segue o tema do sistema.
 
 **Windows:** a barra de título escura é aplicada antes de a janela aparecer, e a janela só fica
 visível depois de pintada uma vez com as cores do tema.
+
+## Releases (GitHub Actions)
+
+O workflow [`Release`](.github/workflows/release.yml) compila o APK (Ubuntu) e o exe (Windows)
+e publica os dois numa release com a tag `v<versionName>`:
+
+```powershell
+gh workflow run release.yml -f body="Notas da versão"
+```
+
+O APK é assinado com a chave de release, guardada nos secrets do repositório
+(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`). O workflow falha se o certificado não for o das versões anteriores.
 
 ## Compilar
 
